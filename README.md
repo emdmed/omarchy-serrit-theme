@@ -19,7 +19,7 @@ omarchy theme install https://github.com/emdmed/omarchy-serrit-theme
 - `btop.theme`: every box in the same hairline, graphs rising from dim ink to paper, brass only for the selected process, key hints and the top of the CPU and process graphs. Temperature still goes to ember when hot.
 - `unlock.png`, `preview.png`, `preview-unlock.png`: the wordmark for setups that show one on the lock screen (the current Omarchy lock screen shows the blurred wallpaper instead), and the theme-picker previews.
 - `icons.theme`: Yaru sage icons, which sit well next to the olive greens.
-- Twelve 3840×2160 wallpapers, all line work on dark umber: the orrery atlas plate; eight centred plates from an old astronomy book (orrery, compass rose, Saturn, phases of the moon, lunar eclipse, armillary sphere, Orion, comet); and three full-page plates (six figures on one ruled page, a full-screen moon-phase calendar, and the Copernican system sweeping in from the corner).
+- Eight 3840×2160 wallpapers, all line work on dark umber: seven centred plates from an old astronomy book (orrery, Saturn, phases of the moon, lunar eclipse, armillary sphere, Orion, comet) and one full-page plate, the Copernican system sweeping in from the corner.
 
 ## The sky clock
 
@@ -31,11 +31,7 @@ Every wallpaper is drawn from code in the `colors.toml` palette, so editing the 
 
 ### Centered plates
 
-`scripts/centered.py` draws `backgrounds/2-orrery-centered.png` to `9-comet.png` and the full-page plates `15-tabula.png`, `16-calendarium.png` and `17-copernicus.png`, a set of plates from an old astronomy book: one small engraved figure in the middle of a flat umber field, a plate number above (TAB. I. to VIII.), a Latin caption below and engraver's letters on the figure, with one gold mark each. Orion is drawn from catalogue positions. Needs `rsvg-convert` and the Noto Serif font. `-o` sets the output folder, `-s` the size, `--seed` the field stars.
-
-### Orrery
-
-`scripts/orrery.py` draws `backgrounds/1-orrery.png`: an engraved star-atlas plate with a small orrery in a sparse starfield and a faint dotted graticule, over fine wave lines that close up toward the horizon and rise into contour-lined hills. Line work only; gold marks the sun and one body. Needs `rsvg-convert` (librsvg). `--seed` changes the stars, `-s` the size, `-o` the output file.
+`scripts/centered.py` draws `backgrounds/2-orrery-centered.png` to `9-comet.png` and the full-page plate `17-copernicus.png`, a set of plates from an old astronomy book: one small engraved figure in the middle of a flat umber field, a plate number above (TAB. I. to VII.), a Latin caption below and engraver's letters on the figure, with one gold mark each. Orion is drawn from catalogue positions. Needs `rsvg-convert` and the Noto Serif font. `-o` sets the output folder, `-s` the size, `--seed` the field stars.
 
 ## Palette
 

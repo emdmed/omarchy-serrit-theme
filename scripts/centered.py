@@ -90,35 +90,6 @@ def orrery(c, rnd):
     return "".join(out), "Systema mundi", CY - 75, CY + 80
 
 
-def compass(c, rnd):
-    ink, gold, deep = c["foreground"], c["accent"], c["dark_background"]
-    R = 150
-
-    def at(r, deg):
-        a = math.radians(deg - 90)
-        return CX + r * math.cos(a), CY + r * math.sin(a)
-
-    out = [f'<g fill="none" stroke="{ink}">',
-           f'<circle cx="{CX}" cy="{CY}" r="{R}" stroke-width=".9" opacity=".75"/>',
-           f'<circle cx="{CX}" cy="{CY}" r="{R - 10}" stroke-width=".5" opacity=".5"/>',
-           f'<circle cx="{CX}" cy="{CY}" r="{R - 62}" stroke-width=".5" stroke-dasharray="1 3" opacity=".5"/>',
-           f'<path d="{"".join(poly([at(R - 10, a), at(R - (2 if a % 45 else 0), a)]) for a in range(0, 360, 5))}" '
-           f'stroke-width=".55" opacity=".6"/>', "</g>"]
-    # points: diagonals behind, cardinals in front; each half-hatched like an engraved rose
-    for deg, length, half in [(a, 92, 10) for a in range(45, 360, 90)] + [(a, R - 14, 14) for a in range(0, 360, 90)]:
-        tip, base = at(length, deg), (CX, CY)
-        lft, rgt = at(half, deg - 90), at(half, deg + 90)
-        col = gold if deg == 0 else ink
-        out.append(f'<path d="{poly([base, lft, tip], True)}" fill="{deep}" stroke="{col}" stroke-width=".8"/>'
-                   f'<path d="{poly([base, rgt, tip], True)}" fill="{"url(#h)" if deg else gold}" '
-                   f'fill-opacity="{1 if deg else .85}" stroke="{col}" stroke-width=".8"/>')
-    out.append(f'<circle cx="{CX}" cy="{CY}" r="4" fill="{deep}" stroke="{ink}" stroke-width=".8"/>')
-    for deg, name in ((0, "N"), (90, "E"), (180, "S"), (270, "O")):
-        x, y = at(R + 20, deg)
-        out.append(label(x, y + 4, name, c, 12, gold=deg == 0, italic=False))
-    return "".join(out), "Rosa ventorum", CY - R - 30, CY + R + 22
-
-
 def planet(c, rnd):
     ink, gold, deep = c["foreground"], c["accent"], c["dark_background"]
     r, rx, ry, tilt = 105, 205, 44, -14
@@ -425,58 +396,6 @@ def comet(c, rnd):
 
 # --- whole-page plates: not one centred figure ---
 
-def tabula(c, n, rnd):
-    """A book page of six figures in a ruled plate, each with its number, like a real plate of Figs."""
-    sage, ink = c["dark_foreground"], c["foreground"]
-    x0, y0, x1, y1 = 230, 120, W - 230, H - 90
-    cols, rows, s = 3, 2, .6
-    cw, ch = (x1 - x0) / cols, (y1 - y0 - 50) / rows
-    figs = [orrery, phases, compass, eclipse, planet, comet]
-    out = [page(c),
-           f'<rect x="{x0}" y="{y0}" width="{x1 - x0}" height="{y1 - y0}" fill="none" stroke="{ink}" stroke-width=".8" opacity=".6"/>',
-           f'<rect x="{x0 - 8}" y="{y0 - 8}" width="{x1 - x0 + 16}" height="{y1 - y0 + 16}" fill="none" stroke="{ink}" stroke-width=".5" opacity=".45"/>',
-           f'<text x="{x1 - 14}" y="{y0 + 26}" text-anchor="end" font-family="{SERIF}" font-size="10" letter-spacing="3" '
-           f'fill="{sage}" opacity=".7">TAB. {ROMAN[n - 1]}.</text>']
-    for i, fig in enumerate(figs):
-        body, caption, top, bottom = fig(c, rnd)
-        gx, gy = x0 + cw * (i % cols + .5), y0 + 40 + ch * (i // cols + .5)
-        mid = (top + bottom) / 2                      # centre each figure on its own extent
-        out.append(f'<g transform="translate({gx:.1f} {gy - 14:.1f}) scale({s}) translate({-CX} {-mid:.1f})">{body}</g>')
-        out.append(label(gx, gy + ch / 2 - 22, f"Fig. {i + 1}.  {caption}", c, 12))
-    out.append(f'<text x="{CX}" y="{y1 + 52}" text-anchor="middle" font-family="{SERIF}" font-style="italic" font-size="15" '
-               f'letter-spacing="1.2" fill="{c["light_foreground"]}" opacity=".85">Phaenomena coelestia</text>')
-    out.append("</svg>")
-    return "\n".join(out)
-
-
-def calendarium(c, n, rnd):
-    """Moon phases tiled edge to edge, one day a cell, so the lunations fall into diagonal bands."""
-    ink, gold = c["foreground"], c["accent"]
-    gap, r = 44, 10
-    cols = int(W / gap) + 2
-    out = [page(c), f'<g opacity=".55">']
-    gold_cell = None
-    for j in range(int(H / gap) + 2):
-        for i in range(cols):
-            x, y = i * gap + (gap / 2 if j % 2 else 0) - 10, j * gap + 6
-            age = (j * cols + i) % SYNODIC
-            p = age / SYNODIC
-            if abs(p - .5) < .018:
-                if gold_cell is None and abs(x - CX) < 160 and abs(y - CY) < 120:
-                    gold_cell = (x, y)
-                out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="none" stroke="{ink}" stroke-width=".6" opacity=".8"/>')
-            else:
-                out.append(moon(x, y, r, p, ink, .5))
-    out.append("</g>")
-    if gold_cell:
-        x, y = gold_cell
-        out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r + 1}" fill="{c["background"]}" stroke="{gold}" stroke-width=".9"/>'
-                   f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r + 6}" fill="none" stroke="{gold}" stroke-width=".5" '
-                   f'stroke-dasharray="1 3" opacity=".8"/>')
-    out.append("</svg>")
-    return "\n".join(out)
-
-
 def copernicus(c, n, rnd):
     """The Copernican system seen close: a great Sun off the corner, orbits sweeping across the page."""
     ink, hi, gold, sage = c["foreground"], c["bright_foreground"], c["accent"], c["dark_foreground"]
@@ -531,10 +450,10 @@ def copernicus(c, n, rnd):
     return "\n".join(out)
 
 
-PLATES = {"2-orrery-centered": orrery, "3-compass-rose": compass, "4-ringed-planet": planet, "5-lunation": phases,
+PLATES = {"2-orrery-centered": orrery, "4-ringed-planet": planet, "5-lunation": phases,
           "6-eclipse": eclipse, "7-armillary": armillary, "8-orion": orion, "9-comet": comet}
 # whole-page plates draw their own layout
-PAGES = {"15-tabula": tabula, "16-calendarium": calendarium, "17-copernicus": copernicus}
+PAGES = {"17-copernicus": copernicus}
 
 
 def main():
