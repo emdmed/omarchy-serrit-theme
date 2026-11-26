@@ -4,43 +4,44 @@
 # Full replacement for the generated shell.toml (same keys as default/themed/shell.toml.tpl).
 
 [bar]
-background       = "#101719"
+background       = "#16120f"
 background-alpha = 0.9
-text             = "#e8e2d0"
+# parchment lettering, the same ink as the plate captions
+text             = "#b2a68e"
 # recording, alerts, updates: the one ember note
-active           = "#e3836f"
+active           = "#d9735e"
 scale-with-font  = true
-size-horizontal  = 26
+size-horizontal  = 28
 size-vertical    = 28
 
 [hyprland]
-active-border            = "rgba(dcb662ff)"
-active-border-foreground = "rgba(56625fff)"
+active-border            = "rgba(d4a24cff)"
+active-border-foreground = "rgba(6a5d4cff)"
 
 [controls]
 # idle: an unfilled hairline, like an orbit ring
-normal-color        = "#c9c3b2"
+normal-color        = "#cdbfa4"
 normal-fill-alpha   = 0.0
-normal-border       = "#9aa29b"
+normal-border       = "#a39580"
 normal-border-width = 1
 normal-border-alpha = 0.3
 
-hover-cursor-color        = "#dcb662"
+hover-cursor-color        = "#d4a24c"
 hover-cursor-fill-alpha   = 0.04
-hover-cursor-border       = "#dcb662"
+hover-cursor-border       = "#d4a24c"
 hover-cursor-border-width = 1
 hover-cursor-border-alpha = 0.5
 
-focus-color        = "#dcb662"
+focus-color        = "#d4a24c"
 focus-fill-alpha   = 0.04
-focus-border       = "#dcb662"
+focus-border       = "#d4a24c"
 focus-border-width = 1
 focus-border-alpha = 0.5
 
 # current workspace / chosen item: a gold-ringed body
-selected-color        = "#dcb662"
+selected-color        = "#d4a24c"
 selected-fill-alpha   = 0.08
-selected-border       = "#dcb662"
+selected-border       = "#d4a24c"
 selected-border-width = 1
 selected-border-alpha = 0.9
 
@@ -55,86 +56,86 @@ scale-with-font = true
 base-size = 12
 
 [popups]
-background       = "#141b1e"
+background       = "#1b1612"
 background-alpha = 1.0
-text             = "#e8e2d0"
+text             = "#ece0c6"
 border           = "hyprland.active-border-foreground"
 border-alpha     = 1.0
 border-width     = 1
 
 [tooltip]
-background       = "#101719"
+background       = "#16120f"
 background-alpha = 0.97
-text             = "#e8e2d0"
+text             = "#ece0c6"
 border           = "hyprland.active-border-foreground"
 border-alpha     = 1.0
 
 [notifications]
-background       = "#141b1e"
+background       = "#1b1612"
 background-alpha = 0.97
-text             = "#e8e2d0"
+text             = "#ece0c6"
 border           = "hyprland.active-border-foreground"
 border-alpha     = 1.0
 border-width     = 1
-countdown        = "#dcb662"
+countdown        = "#d4a24c"
 
 [launcher]
-background                = "#141b1e"
+background                = "#1b1612"
 background-alpha          = 0.97
-text                      = "#e8e2d0"
+text                      = "#ece0c6"
 border                    = "hyprland.active-border-foreground"
 border-alpha              = 1.0
-scrim                     = "#0b1012"
+scrim                     = "#100d0a"
 scrim-alpha               = 0.55
-selected-background       = "#e8e2d0"
+selected-background       = "#ece0c6"
 selected-background-alpha = 0.05
-selected-text             = "#dcb662"
-selected-border           = "#dcb662"
+selected-text             = "#d4a24c"
+selected-border           = "#d4a24c"
 selected-border-alpha     = 0.6
 
 [menu]
-background                = "#141b1e"
+background                = "#1b1612"
 background-alpha          = 1.0
-text                      = "#e8e2d0"
+text                      = "#ece0c6"
 border                    = "hyprland.active-border-foreground"
 border-alpha              = 1.0
-scrim                     = "#0b1012"
+scrim                     = "#100d0a"
 scrim-alpha               = 0.55
-selected-background       = "#e8e2d0"
+selected-background       = "#ece0c6"
 selected-background-alpha = 0.05
-selected-text             = "#dcb662"
-selected-border           = "#dcb662"
+selected-text             = "#d4a24c"
+selected-border           = "#d4a24c"
 selected-border-alpha     = 0.6
 
 [polkit]
-background       = "#141b1e"
+background       = "#1b1612"
 background-alpha = 1.0
-text             = "#e8e2d0"
-text-error       = "#e3836f"
+text             = "#ece0c6"
+text-error       = "#d9735e"
 border           = "hyprland.active-border"
-border-error     = "#e3836f"
+border-error     = "#d9735e"
 border-alpha     = 1.0
-scrim            = "#0b1012"
+scrim            = "#100d0a"
 scrim-alpha      = 0.6
-accent           = "#dcb662"
+accent           = "#d4a24c"
 
 [lock]
-background       = "#101719"
+background       = "#16120f"
 background-alpha = 0.85
-text             = "#e8e2d0"
-placeholder      = "#56625f"
-text-error       = "#e3836f"
+text             = "#ece0c6"
+placeholder      = "#6a5d4c"
+text-error       = "#d9735e"
 # idle frame is a hairline; gold lights up only while typing
 border           = "hyprland.active-border-foreground"
 border-active    = "hyprland.active-border"
-border-error     = "#e3836f"
+border-error     = "#d9735e"
 border-alpha     = 1.0
-selection        = "#dcb662"
+selection        = "#d4a24c"
 selection-alpha  = 0.45
 
 [image-picker]
-text                    = "#e8e2d0"
-selected-border         = "#dcb662"
+text                    = "#ece0c6"
+selected-border         = "#d4a24c"
 selected-border-alpha   = 1.0
-unselected-border       = "#9aa29b"
+unselected-border       = "#a39580"
 unselected-border-alpha = 0.28

@@ -1,7 +1,7 @@
--- Serrit for Neovim: the full Serrit palette for code (forest greens, river blues,
--- lichen teal, heather, warm orange) on slate, with gold kept for where your
+-- Serrit for Neovim: the full Serrit palette for code (olive greens, faded blues,
+-- sage, dusty rose, warm orange) on umber, with brass kept for where your
 -- attention is: the cursor's line number, search hits and the NORMAL mode.
-local gold, deep = "#dcb662", "#101719"
+local gold, deep = "#d4a24c", "#16120f"
 
 return {
   {
@@ -15,30 +15,30 @@ return {
         keywords = { italic = false },
       },
       colors = {
-        bg = "#141b1e", dark_bg = "#101719", darker_bg = "#0b1012", lighter_bg = "#1d2629",
-        fg = "#e8e2d0", dark_fg = "#9aa29b", light_fg = "#c9c3b2", bright_fg = "#f1ebda",
-        muted = "#56625f",
+        bg = "#1b1612", dark_bg = "#16120f", darker_bg = "#100d0a", lighter_bg = "#25201a",
+        fg = "#ece0c6", dark_fg = "#a39580", light_fg = "#cdbfa4", bright_fg = "#f6ead0",
+        muted = "#6a5d4c",
 
-        red = "#e3836f", yellow = "#dcb662", orange = "#e4b56e", green = "#a6c78e",
-        cyan = "#93c3b8", blue = "#7fa7b8", magenta = "#b99ac2", brown = "#9c7f5a",
+        red = "#d9735e", yellow = "#d4a24c", orange = "#e09a5c", green = "#a7b77a",
+        cyan = "#93b8a6", blue = "#8aa0ad", magenta = "#b48fa0", brown = "#a07a50",
 
-        bright_red = "#f0998a", bright_yellow = "#ecc97c", bright_green = "#bcd9a4",
-        bright_cyan = "#aed6cd", bright_blue = "#9cc0cf", bright_magenta = "#cdb2d4",
+        bright_red = "#db806a", bright_yellow = "#d7a95b", bright_green = "#afbc83",
+        bright_cyan = "#9ebdaa", bright_blue = "#96a8b0", bright_magenta = "#bb99a5",
 
         accent = gold,
         cursor = gold,
-        foreground = "#e8e2d0",
-        background = "#141b1e",
-        selection = "#2f3d3a",
-        selection_foreground = "#e8e2d0",
-        selection_background = "#2f3d3a",
+        foreground = "#ece0c6",
+        background = "#1b1612",
+        selection = "#3a3026",
+        selection_foreground = "#ece0c6",
+        selection_background = "#3a3026",
       },
       on_highlights = function(hl)
-        hl.Comment = { fg = "#78837e", italic = true }
-        hl.Search = { bg = "#504a32", fg = "#f1ebda" }
+        hl.Comment = { fg = "#867966", italic = true }
+        hl.Search = { bg = "#524017", fg = "#f6ead0" }
         hl.IncSearch = { bg = gold, fg = deep, bold = true }
         hl.CursorLineNr = { fg = gold, bold = true }
-        hl.LineNr = { fg = "#56625f" }
+        hl.LineNr = { fg = "#6a5d4c" }
       end,
     },
   },

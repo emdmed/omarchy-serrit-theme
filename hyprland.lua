@@ -5,8 +5,8 @@
 -- `omarchy theme install`, because Lua runs code. It applies only to a theme
 -- you link or copy into ~/.config/omarchy/themes yourself. See the README.
 
-local active_border_color = "rgba(dcb662ff)"
-local inactive_border_color = "rgba(2f3d3aff)"
+local active_border_color = "rgba(d4a24cff)"
+local inactive_border_color = "rgba(3a3026ff)"
 
 hl.config({
   general = {

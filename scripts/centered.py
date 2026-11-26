@@ -3,7 +3,7 @@
 
     scripts/centered.py [-o backgrounds] [--size 3840x2160] [--seed 7]
 
-Plates from an old astronomy book, printed in parchment ink on slate: one
+Plates from an old astronomy book, printed in paper ink on umber: one
 small engraved figure in the middle of a flat field, a plate number above
 and a Latin caption below. Line work and hatching only, one gold mark each.
 Builds SVGs and renders them with rsvg-convert (librsvg).
@@ -36,7 +36,7 @@ def label(x, y, text, c, size=11, anchor="middle", gold=False, italic=True):
 
 
 def page(c):
-    """The svg head: hatch patterns and the flat slate field."""
+    """The svg head: hatch patterns and the flat umber field."""
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}">'
             f'<defs><pattern id="h" width="3.2" height="3.2" patternUnits="userSpaceOnUse" '
             f'patternTransform="rotate(45)"><path d="M0 0V3.2" stroke="{c["foreground"]}" stroke-width=".55"/></pattern>'
