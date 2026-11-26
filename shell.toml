@@ -1,0 +1,140 @@
+# Serrit: Omarchy shell surfaces as an orrery plate.
+# Frames are grey hairlines; gold is a spot ink kept for the live thing
+# (the selected item, the typing lock field, the countdown). No glow, no glass.
+# Full replacement for the generated shell.toml (same keys as default/themed/shell.toml.tpl).
+
+[bar]
+background       = "#101719"
+background-alpha = 0.9
+text             = "#e8e2d0"
+# recording, alerts, updates: the one ember note
+active           = "#e3836f"
+scale-with-font  = true
+size-horizontal  = 26
+size-vertical    = 28
+
+[hyprland]
+active-border            = "rgba(dcb662ff)"
+active-border-foreground = "rgba(56625fff)"
+
+[controls]
+# idle: an unfilled hairline, like an orbit ring
+normal-color        = "#c9c3b2"
+normal-fill-alpha   = 0.0
+normal-border       = "#9aa29b"
+normal-border-width = 1
+normal-border-alpha = 0.3
+
+hover-cursor-color        = "#dcb662"
+hover-cursor-fill-alpha   = 0.04
+hover-cursor-border       = "#dcb662"
+hover-cursor-border-width = 1
+hover-cursor-border-alpha = 0.5
+
+focus-color        = "#dcb662"
+focus-fill-alpha   = 0.04
+focus-border       = "#dcb662"
+focus-border-width = 1
+focus-border-alpha = 0.5
+
+# current workspace / chosen item: a gold-ringed body
+selected-color        = "#dcb662"
+selected-fill-alpha   = 0.08
+selected-border       = "#dcb662"
+selected-border-width = 1
+selected-border-alpha = 0.9
+
+pressed-fill-alpha   = 0.16
+selection-fill-alpha = 0.35
+
+[spacing]
+scale = 1.0
+scale-with-font = true
+
+[font]
+base-size = 12
+
+[popups]
+background       = "#141b1e"
+background-alpha = 1.0
+text             = "#e8e2d0"
+border           = "hyprland.active-border-foreground"
+border-alpha     = 1.0
+border-width     = 1
+
+[tooltip]
+background       = "#101719"
+background-alpha = 0.97
+text             = "#e8e2d0"
+border           = "hyprland.active-border-foreground"
+border-alpha     = 1.0
+
+[notifications]
+background       = "#141b1e"
+background-alpha = 0.97
+text             = "#e8e2d0"
+border           = "hyprland.active-border-foreground"
+border-alpha     = 1.0
+border-width     = 1
+countdown        = "#dcb662"
+
+[launcher]
+background                = "#141b1e"
+background-alpha          = 0.97
+text                      = "#e8e2d0"
+border                    = "hyprland.active-border-foreground"
+border-alpha              = 1.0
+scrim                     = "#0b1012"
+scrim-alpha               = 0.55
+selected-background       = "#e8e2d0"
+selected-background-alpha = 0.05
+selected-text             = "#dcb662"
+selected-border           = "#dcb662"
+selected-border-alpha     = 0.6
+
+[menu]
+background                = "#141b1e"
+background-alpha          = 1.0
+text                      = "#e8e2d0"
+border                    = "hyprland.active-border-foreground"
+border-alpha              = 1.0
+scrim                     = "#0b1012"
+scrim-alpha               = 0.55
+selected-background       = "#e8e2d0"
+selected-background-alpha = 0.05
+selected-text             = "#dcb662"
+selected-border           = "#dcb662"
+selected-border-alpha     = 0.6
+
+[polkit]
+background       = "#141b1e"
+background-alpha = 1.0
+text             = "#e8e2d0"
+text-error       = "#e3836f"
+border           = "hyprland.active-border"
+border-error     = "#e3836f"
+border-alpha     = 1.0
+scrim            = "#0b1012"
+scrim-alpha      = 0.6
+accent           = "#dcb662"
+
+[lock]
+background       = "#101719"
+background-alpha = 0.85
+text             = "#e8e2d0"
+placeholder      = "#56625f"
+text-error       = "#e3836f"
+# idle frame is a hairline; gold lights up only while typing
+border           = "hyprland.active-border-foreground"
+border-active    = "hyprland.active-border"
+border-error     = "#e3836f"
+border-alpha     = 1.0
+selection        = "#dcb662"
+selection-alpha  = 0.45
+
+[image-picker]
+text                    = "#e8e2d0"
+selected-border         = "#dcb662"
+selected-border-alpha   = 1.0
+unselected-border       = "#9aa29b"
+unselected-border-alpha = 0.28

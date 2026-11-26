@@ -1,0 +1,67 @@
+# Serrit for btop: graphs in thin sage on slate, like a chart in the plates.
+# Gold is the spot ink: the selected process, key hints, and the top of each graph.
+
+theme[main_bg]="#141b1e"
+theme[main_fg]="#e8e2d0"
+theme[title]="#c9c3b2"
+theme[hi_fg]="#dcb662"
+theme[selected_bg]="#1d2629"
+theme[selected_fg]="#dcb662"
+theme[inactive_fg]="#56625f"
+theme[graph_text]="#c9c3b2"
+theme[meter_bg]="#1d2629"
+theme[proc_misc]="#9aa29b"
+
+# every box drawn in the same hairline, as on a plate
+theme[cpu_box]="#2f3d3a"
+theme[mem_box]="#2f3d3a"
+theme[net_box]="#2f3d3a"
+theme[proc_box]="#2f3d3a"
+theme[div_line]="#2f3d3a"
+
+# temperature keeps its warning: sage, then gold, then ember when hot
+theme[temp_start]="#9aa29b"
+theme[temp_mid]="#dcb662"
+theme[temp_end]="#e3836f"
+
+# load graphs rise from sage ink to parchment; only the busiest reading reaches gold
+theme[cpu_start]="#56625f"
+theme[cpu_mid]="#9aa29b"
+theme[cpu_end]="#dcb662"
+
+theme[free_start]="#56625f"
+theme[free_mid]="#9aa29b"
+theme[free_end]="#c9c3b2"
+
+theme[cached_start]="#56625f"
+theme[cached_mid]="#9aa29b"
+theme[cached_end]="#c9c3b2"
+
+theme[available_start]="#56625f"
+theme[available_mid]="#9aa29b"
+theme[available_end]="#c9c3b2"
+
+theme[used_start]="#56625f"
+theme[used_mid]="#9aa29b"
+theme[used_end]="#dcb662"
+
+theme[download_start]="#56625f"
+theme[download_mid]="#9aa29b"
+theme[download_end]="#e8e2d0"
+
+theme[upload_start]="#56625f"
+theme[upload_mid]="#9aa29b"
+theme[upload_end]="#e8e2d0"
+
+theme[process_start]="#56625f"
+theme[process_mid]="#9aa29b"
+theme[process_end]="#dcb662"
+
+theme[gradient_color_0]="#141b1e"
+theme[gradient_color_1]="#1d2629"
+theme[gradient_color_2]="#2f3d3a"
+theme[gradient_color_3]="#56625f"
+theme[gradient_color_4]="#9aa29b"
+theme[gradient_color_5]="#c9c3b2"
+theme[gradient_color_6]="#e8e2d0"
+theme[gradient_color_7]="#dcb662"
