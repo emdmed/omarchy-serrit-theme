@@ -33,6 +33,24 @@ UNIT = Path.home() / ".config/systemd/user/serrit-sky"
 LOCATION = Path.home() / ".local/state/omarchy/settings/weather.json"
 CURRENT = Path.home() / ".local/state/omarchy/current/background"
 SKY = "0-sky.png"
+# the near side as seen from the north, in moon radii (x east of the disc's centre is right, y south down)
+MARIA = ((-.32, -.38, .30, .22), (.18, -.40, .17, .15), (.33, -.08, .20, .17), (.68, -.30, .11, .09),
+         (-.62, .02, .22, .38), (.12, .32, .16, .12), (-.30, .45, .14, .11))
+CRATERS = ((-.08, .74, .10), (-.36, .05, .08), (-.62, .00, .06), (.22, .88, .07), (-.18, -.78, .07),
+           (.52, .55, .06), (.05, .05, .05), (-.80, .38, .05))
+
+
+def craters(x, y, r, ink):
+    """The Moon's face: maria stippled, craters as small rims with a shadowed lip."""
+    seas = "".join(f'<ellipse cx="{x + mx * r:.1f}" cy="{y + my * r:.1f}" rx="{a * r:.1f}" ry="{b * r:.1f}"/>'
+                   for mx, my, a, b in MARIA)
+    pits = "".join(f'<circle cx="{x + cx * r:.1f}" cy="{y + cy * r:.1f}" r="{k * r:.1f}"/>'
+                   f'<path d="M{x + (cx - k) * r:.1f} {y + cy * r:.1f}A{k * r:.1f} {k * r:.1f} 0 0 0 {x + (cx + k) * r:.1f} {y + cy * r:.1f}" '
+                   f'stroke-width="1"/>' for cx, cy, k in CRATERS)
+    dots = (f'<defs><pattern id="s" width="2.2" height="2.2" patternUnits="userSpaceOnUse">'
+            f'<circle cx="1.1" cy="1.1" r=".45" fill="{ink}"/></pattern></defs>')
+    return (dots + f'<g fill="url(#s)" opacity=".45">{seas}</g>'
+            f'<g fill="none" stroke="{ink}" stroke-width=".5" opacity=".55">{pits}</g>')
 
 
 def location():
@@ -52,9 +70,9 @@ def location():
 
 
 def chart(c, when, lat, lon):
-    """The sky above lat, lon at `when` on a round engraved chart: zenith in the middle, north up, east left."""
+    """The sky above lat, lon at `when` on a round engraved chart filling the page: zenith in the middle, north up, east left."""
     ink, hi, gold, sage = c["foreground"], c["bright_foreground"], c["accent"], c["dark_foreground"]
-    cx, cy, R = centered.CX, centered.CY, 340
+    cx, cy, R = centered.W / 2, 558, 480         # as tall as the page allows below the bar
     sky = json.loads((Path(__file__).resolve().parent / "sky.json").read_text())
     jd = julian(when)
 
@@ -62,35 +80,41 @@ def chart(c, when, lat, lon):
         rho = R * math.tan(R_(90 - alt) / 2)    # stereographic from the zenith: the horizon lands on R
         return cx - rho * math.sin(R_(az)), cy - rho * math.cos(R_(az))
 
+    def rim(r, az):
+        return cx - r * math.sin(R_(az)), cy - r * math.cos(R_(az))
+
     up = lambda ra, dec: horizon(ra, dec, jd, lat, lon)
-    out = [f'<circle cx="{cx}" cy="{cy}" r="{R}" fill="{c["dark_background"]}" stroke="{ink}" stroke-width=".9" opacity=".9"/>',
-           f'<circle cx="{cx}" cy="{cy}" r="{R + 14}" fill="none" stroke="{ink}" stroke-width=".5" opacity=".5"/>',
-           f'<path d="{"".join(centered.poly([xy(0, a), xy(-(3.4 if a % 30 == 0 else 1.4), a)]) for a in range(0, 360, 5))}" '
-           f'stroke="{ink}" stroke-width=".5" opacity=".55"/>']
-    for alt in (30, 60):                          # altitude circles
-        out.append(f'<circle cx="{cx}" cy="{cy}" r="{R * math.tan(R_(90 - alt) / 2):.1f}" fill="none" stroke="{ink}" '
-                   f'stroke-width=".5" stroke-dasharray="1 4" opacity=".4"/>')
-    for name, x, y, anchor in (("Septentrio", cx, cy - R - 26, "middle"), ("Oriens", cx - R - 26, cy + 4, "end"),
-                               ("Meridies", cx, cy + R + 36, "middle"), ("Occidens", cx + R + 26, cy + 4, "start")):
-        out.append(centered.label(x, y, name, c, 11, anchor))
+    out = [centered.page(c),
+           f'<circle cx="{cx}" cy="{cy}" r="{R}" fill="{c["dark_background"]}" stroke="{ink}" stroke-width=".8" opacity=".9"/>',
+           f'<path d="{"".join(centered.poly([rim(R, a), rim(R + (10 if a % 90 == 0 else 5), a)]) for a in range(0, 360, 15))}" '
+           f'stroke="{ink}" stroke-width=".6" opacity=".45"/>']
+    for name, x, y, anchor in (("Septentrio", cx, cy - R + 26, "middle"), ("Oriens", cx - R - 24, cy + 5, "end"),
+                               ("Meridies", cx, cy + R - 16, "middle"), ("Occidens", cx + R + 24, cy + 5, "start")):
+        out.append(centered.label(x, y, name, c, 13, anchor))
     segs = []
     for line in sky["lines"]:
         pts = [up(ra, dec) for ra, dec in line]
         segs += [centered.poly([xy(*a), xy(*b)]) for a, b in zip(pts, pts[1:]) if a[0] > 0 and b[0] > 0]
-    out.append(f'<path d="{"".join(segs)}" stroke="{ink}" stroke-width=".5" stroke-dasharray="1 3" opacity=".5"/>')
+    out.append(f'<path d="{"".join(segs)}" fill="none" stroke="{ink}" stroke-width=".6" opacity=".22"/>')
+    where, tags = bodies(jd), []
+    marks = [xy(*up(*equatorial(b[0], b[1], jd))) for b in where.values()]
+    named = []                                    # only the major figures, and never on top of a body or another name
     for name, ra, dec, rank in sky["names"]:
         alt, az = up(ra, dec)
-        if rank <= 2 and alt > 6:
+        if rank == 1 and alt > 10:
             x, y = xy(alt, az)
-            out.append(f'<text x="{x:.1f}" y="{y:.1f}" text-anchor="middle" font-family="{centered.SERIF}" font-size="8" '
-                       f'letter-spacing="2" fill="{sage}" opacity=".6">{name.upper()}</text>')
+            if all(math.dist((x, y), m) > 110 for m in marks + named):
+                named.append((x, y))
+                out.append(f'<text x="{x:.1f}" y="{y:.1f}" text-anchor="middle" font-family="{centered.SERIF}" font-size="10" '
+                           f'letter-spacing="3" fill="{sage}" stroke="{c["dark_background"]}" stroke-width="4" paint-order="stroke" '
+                           f'opacity=".55">{name.upper()}</text>')
     for ra, dec, mag in sky["stars"]:
         alt, az = up(ra, dec)
-        if alt > 0:
+        if alt > 0 and mag < 4.5:                 # the naked-eye skeleton; fainter stars only add grain
             x, y = xy(alt, az)
-            out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{.55 + (5.2 - mag) * .5:.1f}" fill="{hi}" '
-                       f'opacity="{min(1, .45 + (5 - mag) * .15):.2f}"/>')
-    where, tags = bodies(jd), []
+            out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{.7 + max(0, 4.5 - mag) * .7:.1f}" fill="{hi}" '
+                       f'opacity="{min(1, .4 + (4.5 - mag) * .18):.2f}"/>')
+    spots = [xy(*up(*equatorial(b[0], b[1], jd))) for n, b in where.items() if n not in ("Sol", "Luna")]
     for name, (blon, blat, dist) in where.items():
         alt, az = up(*equatorial(blon, blat, jd))
         if name == "Luna":
@@ -98,33 +122,38 @@ def chart(c, when, lat, lon):
         if alt <= 0:
             continue
         x, y = xy(alt, az)
+        # Sol and Luna engraved like the plates (Sol in gold, the plate's one gold mark): line work on a disc that hides the stars behind it
+        disc = f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{36 if name == "Sol" else 24}" fill="{c["dark_background"]}"/>'
         if name == "Sol":
-            rays = "".join(centered.poly([(x + 13 * math.cos(R_(a)), y + 13 * math.sin(R_(a))),
-                                          (x + (21 if a % 30 == 0 else 17) * math.cos(R_(a)), y + (21 if a % 30 == 0 else 17) * math.sin(R_(a)))])
-                           for a in range(0, 360, 15))
-            out.append(f'<g stroke="{gold}" fill="none"><circle cx="{x:.1f}" cy="{y:.1f}" r="9" stroke-width="1"/>'
-                       f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3" fill="{gold}" stroke="none"/>'
+            rays = "".join(centered.poly([(x + 22 * math.cos(R_(a)), y + 22 * math.sin(R_(a))),
+                                          (x + (34 if a % 30 == 0 else 28) * math.cos(R_(a)), y + (34 if a % 30 == 0 else 28) * math.sin(R_(a)))])
+                           for a in range(0, 360, 10))
+            out.append(disc + f'<g stroke="{gold}" fill="none"><circle cx="{x:.1f}" cy="{y:.1f}" r="16" stroke-width="1"/>'
+                       f'<circle cx="{x:.1f}" cy="{y:.1f}" r="11" stroke-width=".6" stroke-dasharray="1 3" opacity=".6"/>'
                        f'<path d="{rays}" stroke-width=".7" opacity=".8"/></g>'
-                       + centered.label(x + 26, y + 4, "Sol", c, 11, "start", gold=True))
+                       + centered.label(x + 42, y + 5, "Sol", c, 14, "start", gold=True))
         elif name == "Luna":
             p = ((blon - where["Sol"][0]) % 360) / 360
-            out.append(centered.moon(x, y, 12, p, ink, .8) +
-                       f'<circle cx="{x:.1f}" cy="{y:.1f}" r="12" fill="none" stroke="{gold}" stroke-width="1"/>'
-                       f'<circle cx="{x:.1f}" cy="{y:.1f}" r="18" fill="none" stroke="{gold}" stroke-width=".5" '
-                       f'stroke-dasharray="1 3" opacity=".7"/>' + centered.label(x + 24, y + 4, "Luna", c, 11, "start", gold=True))
+            out.append(disc + craters(x, y, 20, ink) + centered.moon(x, y, 20, p, ink) +
+                       centered.label(x + 30, y + 5, "Luna", c, 14, "start"))
         else:
-            ty = y - 6
-            while any(abs(x - tx) < 60 and abs(ty - t) < 13 for tx, t in tags):
-                ty += 13                          # planets in conjunction: stack their names
+            # planets in conjunction: a name goes left of a neighbour on its right, and stacks below one already placed
+            left = any(0 < px - x < 90 and abs(py - y) < 20 for px, py in spots)
+            ty = y - 8
+            while any(abs(x - tx) < 90 and abs(ty - t) < 18 for tx, t in tags):
+                ty += 18
             tags.append((x, ty))
-            out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3" fill="{hi}"/>'
-                       f'<circle cx="{x:.1f}" cy="{y:.1f}" r="7" fill="none" stroke="{ink}" stroke-width=".5" opacity=".7"/>'
-                       + centered.label(x + 11, ty, name, c, 10, "start"))
+            out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4.5" fill="{hi}"/>'
+                       + centered.label(x - 16 if left else x + 16, ty, name, c, 14, "end" if left else "start"))
     local = when.astimezone()
-    head = (f"{centered.roman(local.day)} · {centered.roman(local.month)} · {centered.roman(local.year)}"
-            f"  ·  HORA {centered.roman(local.hour or 24)}")
-    caption = f"Facies caeli  ·  {abs(lat):.0f}° {'N' if lat >= 0 else 'S'}"
-    return centered.frame(c, 0, "".join(out), caption, cy - R - 44, cy + R + 44, head=head)
+    head = (f"{centered.roman(local.day)} · {centered.roman(local.month)} · {centered.roman(local.year)}  ·  "
+            f"{abs(lat):.0f}° {'N' if lat >= 0 else 'S'}  {abs(lon):.0f}° {'E' if lon >= 0 else 'W'}")
+    out.append(f'<text x="90" y="{centered.H - 118}" font-family="{centered.SERIF}" font-size="10" letter-spacing="3" fill="{sage}" '
+               f'opacity=".6">{head}</text>'
+               f'<text x="90" y="{centered.H - 90}" font-family="{centered.SERIF}" font-style="italic" font-size="17" '
+               f'letter-spacing="1.2" fill="{c["light_foreground"]}" opacity=".8">Facies caeli, hora {centered.roman(local.hour or 24).lower()}</text>'
+               "</svg>")
+    return "\n".join(out)
 
 
 def draw(plate, svg):
