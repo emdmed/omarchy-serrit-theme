@@ -17,6 +17,8 @@ import subprocess
 import tomllib
 from pathlib import Path
 
+import ephem
+
 ROOT = Path(__file__).resolve().parent.parent
 W, H = 1920, 1080          # drawing units; the render scales to --size
 CX, CY = 960, 510          # a touch above centre, where the eye sits
@@ -63,7 +65,7 @@ def frame(c, n, body, caption, top, bottom, head=None):
     ])
 
 
-def orrery(c, rnd):
+def orrery(c, rnd, when):
     ink, hi, gold = c["foreground"], c["bright_foreground"], c["accent"]
     tilt, sq = math.radians(-8), 0.42
 
@@ -82,8 +84,9 @@ def orrery(c, rnd):
     for i, r in enumerate((45, 80, 118, 150)):
         out.append(ring(r, f'stroke="{hi}" stroke-width=".8" opacity=".7"' if i == 1
                         else f'stroke="{ink}" stroke-width=".6" opacity=".32"'))
-    for (r, a), sign in zip(((45, 210), (80, 330), (118, 120), (150, 20)), "☿♀♂♃"):
-        x, y = pt(r, a)
+    where = ephem.helio(ephem.julian(when))
+    for r, name, sign in ((45, "Mercurius", "☿"), (80, "Venus", "♀"), (118, "Mars", "♂"), (150, "Iuppiter", "♃")):
+        x, y = pt(r, -where[name][0])          # true heliocentric longitude, turning anticlockwise
         out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="2.3" fill="{hi}"/>' + label(x + 9, y - 6, sign, c, 10, "start"))
     out.append(f'<g transform="translate({CX} {CY})" stroke="{gold}" fill="none">'
                f'<circle r="11" stroke-width=".9"/><circle r="4" fill="{gold}" stroke="none"/></g>')
@@ -139,15 +142,15 @@ def moon(x0, y0, r, p, ink, width=.8):
             f'<circle cx="{x0:.1f}" cy="{y0:.1f}" r="{r}" fill="none" stroke="{ink}" stroke-width="{width}" opacity=".7"/>')
 
 
-def phases(c, rnd):
+def phases(c, rnd, when):
     ink, gold = c["foreground"], c["accent"]
     r, gap = 24, 80
-    out = []
+    out, now = [], round(phase(when) * 8) % 8   # today's phase among the seven, 0 at new moon
     for k in range(1, 8):
         x0, p = CX + (k - 4) * gap, k / 8
         # the moon's age in days at this phase, as old almanacs number it
-        out.append(label(x0, CY + r + 26, ROMAN_DAYS[k - 1], c, 10, gold=k == 4))
-        if k == 4:
+        out.append(label(x0, CY + r + 26, ROMAN_DAYS[k - 1], c, 10, gold=k == now))
+        if k == now:
             out.append(f'<circle cx="{x0}" cy="{CY}" r="{r}" fill="none" stroke="{gold}" stroke-width="1"/>'
                        f'<circle cx="{x0}" cy="{CY}" r="{r + 7}" fill="none" stroke="{gold}" stroke-width=".5" '
                        f'stroke-dasharray="1 3" opacity=".7"/>')
@@ -156,12 +159,13 @@ def phases(c, rnd):
     return "".join(out), "Lunatio", CY - 40, CY + 60
 
 
-ROMAN_DAYS = ["iv", "vii", "xi", "xv", "xviii", "xxii", "xxvi"]
+def phase(when):
+    """The Moon's phase at `when`: 0 new, .5 full, from how far it has moved past the Sun."""
+    b = ephem.bodies(ephem.julian(when))
+    return ((b["Luna"][0] - b["Sol"][0]) % 360) / 360
 
-SYNODIC = 29.530588853                       # mean days from new moon to new moon
-NEW_MOON = datetime.datetime(2000, 1, 6, 18, 14, tzinfo=datetime.timezone.utc)
-PHASE_NAMES = ["Luna nova", "Luna crescens", "Quadra prima", "Luna gibbosa",
-               "Plenilunium", "Luna gibbosa", "Quadra ultima", "Luna decrescens"]
+
+ROMAN_DAYS = ["iv", "vii", "xi", "xv", "xviii", "xxii", "xxvi"]
 
 
 def roman(n):
@@ -171,37 +175,6 @@ def roman(n):
         while n >= value:
             out, n = out + numeral, n - value
     return out
-
-
-def moon_age(when):
-    """Days since the last new moon. shortcut: mean cycle, off by up to about half a day; use an ephemeris if that matters."""
-    return ((when - NEW_MOON).total_seconds() / 86400) % SYNODIC
-
-
-def tonight(c, when):
-    """Tonight's moon, large and in gold, over the thirty days of this lunation with tonight ringed."""
-    ink, gold = c["foreground"], c["accent"]
-    age = moon_age(when)
-    p = age / SYNODIC
-    lit = round((1 - math.cos(2 * math.pi * p)) * 50)
-    out = [moon(CX, CY - 30, 64, p, ink, 1).replace(f'stroke="{ink}" stroke-width="1" opacity=".7"',
-                                                   f'stroke="{gold}" stroke-width="1.2" opacity="1"'),
-           f'<circle cx="{CX}" cy="{CY - 30}" r="74" fill="none" stroke="{gold}" stroke-width=".6" '
-           f'stroke-dasharray="1 4" opacity=".7"/>',
-           label(CX, CY + 74, f"dies {roman(int(age) + 1).lower()} lunae  ·  {lit}% lucis", c, 12)]
-    gap, r, y = 20, 6.5, CY + 120
-    x0 = CX - gap * 14.5
-    for d in range(30):
-        x, q = x0 + d * gap, (d + .5) / SYNODIC
-        if q < 1 and abs(q - .5) > .02:
-            out.append(moon(x, y, r, q, ink, .5))
-        else:
-            out.append(f'<circle cx="{x:.1f}" cy="{y}" r="{r}" fill="none" stroke="{ink}" stroke-width=".5" opacity=".7"/>')
-        if d == int(age):
-            out.append(f'<circle cx="{x:.1f}" cy="{y}" r="{r + 4}" fill="none" stroke="{gold}" stroke-width=".8"/>')
-    name = PHASE_NAMES[int(((p + 1 / 16) % 1) * 8)]
-    head = f"{roman(when.day)} · {roman(when.month)} · {roman(when.year)}"
-    return frame(c, 0, "".join(out), name, CY - 104, y + 10, head=head)
 
 
 def eclipse(c, rnd):
@@ -247,7 +220,7 @@ def eclipse(c, rnd):
     return "".join(out), "Eclipsis lunae", CY - 70, CY + 85
 
 
-def armillary(c, rnd):
+def armillary(c, rnd, when):
     """The armillary sphere: meridian, horizon, equator, tropics, ecliptic, on a stand."""
     ink, hi, gold, deep = c["foreground"], c["bright_foreground"], c["accent"], c["dark_background"]
     R, phi, k = 140, -28, 0.3                 # sphere radius, equator rotation, equator squash
@@ -303,7 +276,7 @@ def armillary(c, rnd):
     out.append(f'<circle cx="{CX}" cy="{CY}" r="11" fill="{deep}" stroke="{ink}" stroke-width=".8"/>'
                f'<path d="M{CX} {CY - 11}A11 11 0 0 1 {CX} {CY + 11}Z" fill="url(#h)"/>')
     # the Sun on the ecliptic
-    t = math.radians(205)
+    t = math.radians(-ephem.bodies(ephem.julian(when))["Sol"][0])   # where the Sun is on the ecliptic today
     x, y = R * math.cos(t), R * .42 * math.sin(t)
     sx, sy = CX + x * math.cos(e) - y * math.sin(e), CY + x * math.sin(e) + y * math.cos(e)
     out.append(f'<circle cx="{sx:.1f}" cy="{sy:.1f}" r="4.5" fill="{gold}"/>'
@@ -396,16 +369,31 @@ def comet(c, rnd):
 
 # --- whole-page plates: not one centred figure ---
 
-def copernicus(c, n, rnd):
+def copernicus(c, n, rnd, when):
     """The Copernican system seen close: a great Sun off the corner, orbits sweeping across the page."""
     ink, hi, gold, sage = c["foreground"], c["bright_foreground"], c["accent"], c["dark_foreground"]
     sx, sy = -60, H + 120                            # the Sun sits beyond the bottom-left corner
-    orbits = [(470, "Mercurius", -24), (640, "Venus", -52), (830, "Terra", -38), (1040, "Mars", -63),
-              (1300, "Jupiter", -30), (1580, "Saturnus", -44)]
+    jd = ephem.julian(when)
+    lons = {k: v[0] for k, v in ephem.helio(jd).items()}
+    geo = ephem.bodies(jd)
+    lons["Terra"] = (geo["Sol"][0] + 180) % 360
 
     def at(r, deg):
         a = math.radians(deg)
         return sx + r * math.cos(a), sy + r * math.sin(a)
+
+    def on_page(x, y):
+        return 30 < x < W - 140 and 50 < y < H - 40 and not (x > W - 420 and y > H - 160)
+
+    def place(r, lon):
+        # shortcut: only a quarter of each orbit is on the page, so a planet crosses its visible arc
+        # once per orbit at its real pace, set by its true longitude; its direction is not true.
+        seen = [d / 4 for d in range(-360, 1) if on_page(*at(r, d / 4))]
+        return max(seen) - lon / 360 * (max(seen) - min(seen))
+
+    orbits = [(r, name, place(r, lons[key])) for r, name, key in
+              ((470, "Mercurius", "Mercurius"), (640, "Venus", "Venus"), (830, "Terra", "Terra"), (1040, "Mars", "Mars"),
+               (1300, "Jupiter", "Iuppiter"), (1580, "Saturnus", "Saturnus"))]
 
     out = [page(c), f'<g fill="none" stroke="{ink}">']
     for r, name, a in orbits:
@@ -431,7 +419,9 @@ def copernicus(c, n, rnd):
                    f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{size}" fill="{hi}"/>')
         if name == "Terra":
             out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="26" fill="none" stroke="{ink}" stroke-width=".5" stroke-dasharray="1 3" opacity=".6"/>')
-            mx, my = x + 26 * math.cos(.8), y + 26 * math.sin(.8)
+            # the Moon sits toward the Sun at new moon, away from it at full
+            m = math.radians(a + 180 - (geo["Luna"][0] - geo["Sol"][0]))
+            mx, my = x + 26 * math.cos(m), y + 26 * math.sin(m)
             out.append(f'<circle cx="{mx:.1f}" cy="{my:.1f}" r="2" fill="{ink}"/>')
         if name == "Saturnus":
             out.append(f'<ellipse cx="{x:.1f}" cy="{y:.1f}" rx="{size + 11}" ry="4" transform="rotate(-18 {x:.1f} {y:.1f})" '
@@ -454,6 +444,18 @@ PLATES = {"2-orrery-centered": orrery, "4-ringed-planet": planet, "5-lunation": 
           "6-eclipse": eclipse, "7-armillary": armillary, "8-orion": orion, "9-comet": comet}
 # whole-page plates draw their own layout
 PAGES = {"17-copernicus": copernicus}
+# plates drawn for a moment in time; sky.py redraws these while they are the wallpaper
+LIVE = {"2-orrery-centered", "5-lunation", "7-armillary", "17-copernicus"}
+
+
+def render(name, colors, when=None, seed=7):
+    """One plate's svg, drawn for `when` (now by default)."""
+    when = when or datetime.datetime.now(datetime.timezone.utc)
+    n = [*PLATES, *PAGES].index(name) + 1
+    rnd = random.Random(seed + n)
+    draw = PLATES.get(name) or PAGES[name]
+    args = (colors, rnd, when) if name in LIVE else (colors, rnd)
+    return frame(colors, n, *draw(*args)) if name in PLATES else draw(colors, n, rnd, when)
 
 
 def main():
@@ -464,10 +466,9 @@ def main():
     args = p.parse_args()
     colors = tomllib.loads((ROOT / "colors.toml").read_text())
     w, h = args.size.split("x")
-    for n, (name, draw) in enumerate([*PLATES.items(), *PAGES.items()], 1):
+    for name in [*PLATES, *PAGES]:
         out = args.outdir / f"{name}.png"
-        rnd = random.Random(args.seed + n)
-        svg = frame(colors, n, *draw(colors, rnd)) if name in PLATES else draw(colors, n, rnd)
+        svg = render(name, colors, seed=args.seed)
         subprocess.run(["rsvg-convert", "-w", w, "-h", h, "-o", str(out)], input=svg.encode(), check=True)
         print(out)
 
