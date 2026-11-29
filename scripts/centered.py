@@ -30,11 +30,11 @@ def poly(pts, close=False):
     return "M" + "L".join(f"{x:.1f} {y:.1f}" for x, y in pts) + ("Z" if close else "")
 
 
-def label(x, y, text, c, size=11, anchor="middle", gold=False, italic=True):
+def label(x, y, text, c, size=11, anchor="middle", gold=False, italic=True, fill=None):
     """An engraver's letter or note beside a figure."""
     return (f'<text x="{x:.1f}" y="{y:.1f}" text-anchor="{anchor}" font-family="{SERIF}" '
             f'font-style="{"italic" if italic else "normal"}" font-size="{size}" '
-            f'fill="{c["accent"] if gold else c["dark_foreground"]}">{text}</text>')
+            f'fill="{fill or c["accent" if gold else "dark_foreground"]}">{text}</text>')
 
 
 def page(c):

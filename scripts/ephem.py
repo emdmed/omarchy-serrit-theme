@@ -72,6 +72,21 @@ def helio(jd):
     return out
 
 
+def phase(where, name):
+    """A planet's phase counted like the Moon's (0 new, .5 full, 1 new again), from the angle Sun-planet-Earth in bodies()."""
+    (slon, _, R), (lon, lat, D) = where["Sol"], where[name]
+    r2 = R * R + D * D - 2 * R * D * math.cos(R_(lat)) * math.cos(R_(lon - slon))
+    p = .5 - D_(math.acos((r2 + D * D - R * R) / (2 * math.sqrt(r2) * D))) / 360
+    return p if (lon - slon) % 360 < 180 else 1 - p   # east of the Sun it is lit like a waxing moon
+
+
+def ring_tilt(where):
+    """How far Saturn's rings open towards the Earth, in degrees: positive when we see their north face."""
+    lon, lat, _ = where["Saturnus"]
+    i = R_(28.075)                                # the ring plane leans this much on the ecliptic, node at 169.51
+    return D_(math.asin(math.sin(i) * math.cos(R_(lat)) * math.sin(R_(lon - 169.508)) - math.cos(i) * math.sin(R_(lat))))
+
+
 def equatorial(lon, lat, jd):
     """Ecliptic to right ascension and declination, in degrees."""
     ecl = R_(23.4393 - 3.563e-7 * (jd - 2451543.5))

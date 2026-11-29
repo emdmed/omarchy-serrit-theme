@@ -25,7 +25,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import centered  # noqa: E402
-from ephem import D_, R_, bodies, equatorial, horizon, julian, rect  # noqa: E402
+from ephem import D_, R_, bodies, equatorial, horizon, julian, phase, rect, ring_tilt  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 LIVE = Path.home() / ".local/state/omarchy/current/theme/backgrounds"
@@ -51,6 +51,54 @@ def craters(x, y, r, ink):
             f'<circle cx="1.1" cy="1.1" r=".45" fill="{ink}"/></pattern></defs>')
     return (dots + f'<g fill="url(#s)" opacity=".45">{seas}</g>'
             f'<g fill="none" stroke="{ink}" stroke-width=".5" opacity=".55">{pits}</g>')
+
+# each planet's radius on the chart (only their order is true), its colour in the palette and its sign
+PLANETS = {"Mercurius": (5.5, "blue", "☿"), "Venus": (7.5, "bright_foreground", "♀"), "Mars": (6.5, "red", "♂"),
+           "Iuppiter": (11, "orange", "♃"), "Saturnus": (8.5, "bright_yellow", "♄")}
+
+
+def figure(name, x, y, c, where):
+    """A planet as it looks now, as a piece of the orrery: a lit disc in its phase with its markings cut out,
+    inside a hairline ring. Returns the svg and how far it reaches sideways.
+
+    shortcut: drawn upright like Luna (north up, as on the meridian), and the markings do not turn with the planet.
+    """
+    r, col, deep = PLANETS[name][0], c[PLANETS[name][1]], c["dark_background"]
+    p = phase(where, name)
+    ts = [math.radians(t) for t in range(-90, 91, 6)]
+    side, term = (1 if p < .5 else -1), math.cos(2 * math.pi * p)    # as centered.moon: the lit limb faces the Sun
+    lit = centered.poly([(x + side * r * math.cos(t), y + r * math.sin(t)) for t in ts]
+                        + [(x + side * r * term * math.cos(t), y + r * math.sin(t)) for t in reversed(ts)], True)
+    cut = lambda d, w=.6, o=.8, fill="none": f'<path d="{d}" fill="{fill}" stroke="{deep}" stroke-width="{w}" opacity="{o}"/>'
+    line = lambda d, w=.6, o=.5: f'<path d="{d}" fill="none" stroke="{col}" stroke-width="{w}" opacity="{o}"/>'
+    oval = lambda ox, oy, a, b: f'M{ox - a:.1f} {oy:.1f}a{a:.1f} {b:.1f} 0 1 0 {2 * a:.1f} 0a{a:.1f} {b:.1f} 0 1 0 {-2 * a:.1f} 0'
+    half = lambda dy: math.sqrt(r * r - dy * dy)
+    chord = lambda dy: f'M{x - half(dy):.1f} {y + dy:.1f}H{x + half(dy):.1f}'
+    ball = (f'<path d="{oval(x, y, r + 2.5, r + 2.5)}" fill="{deep}"/><path d="{lit}" fill="{col}" opacity=".92"/>'
+            + line(oval(x, y, r, r), .6, .7))
+    halo = f'<path d="{oval(x, y, r + 7, r + 7)}" fill="{deep}"/>' + line(oval(x, y, r + 4.5, r + 4.5))
+    if name == "Mercurius":
+        return halo + ball + "".join(cut(oval(x + a * r, y + b * r, k * r, k * r), .5)
+                                     for a, b, k in ((-.3, -.3, .18), (.25, .2, .22), (-.2, .5, .12))), r + 4.5
+    if name == "Venus":
+        return halo + ball, r + 4.5               # cloud: no markings
+    if name == "Mars":
+        d = -.72 * r                              # the polar cap, and Syrtis Major below it
+        return (halo + ball + f'<path d="{chord(d)}A{r} {r} 0 0 0 {x - half(d):.1f} {y + d:.1f}Z" fill="{c["bright_foreground"]}"/>'
+                + cut(chord(d), .7, 1)
+                + cut(f'M{x - .55 * r:.1f} {y - .1 * r:.1f}q{.5 * r:.1f} {-.3 * r:.1f} {r:.1f} 0q{-.2 * r:.1f} {.6 * r:.1f} '
+                      f'{-.4 * r:.1f} {.75 * r:.1f}q0 {-.5 * r:.1f} {-.6 * r:.1f} {-.75 * r:.1f}Z', 0, .45, deep)), r + 4.5
+    if name == "Iuppiter":
+        # shortcut: the four moons sit at fixed places on their line, not where they are tonight
+        moons = line(f'M{x - 2.7 * r:.1f} {y}H{x + 2.7 * r:.1f}', .5, .35) + "".join(
+            f'<circle cx="{x + k * r:.1f}" cy="{y}" r="1" fill="{col}"/>' for k in (-2.5, -1.6, 1.4, 2.1))
+        return (moons + ball + cut(chord(-.25 * r) + chord(.25 * r), 1.5) + cut(chord(-.62 * r) + chord(.62 * r), .6, .6)
+                + cut(oval(x + .4 * r, y + .45 * r, .2 * r, .11 * r), .6, .9, col)), 2.7 * r
+    b = math.sin(R_(ring_tilt(where)))
+    # the near half of the rings crosses in front of the ball: below it when we see their north face
+    arcs = lambda front: "".join(line(f'M{x - k * r:.1f} {y}A{k * r:.1f} {max(.4, abs(b) * k * r):.1f} 0 0 {int(front != (b > 0))} '
+                                      f'{x + k * r:.1f} {y}', w, .9 if front else .55) for k, w in ((2.3, .7), (1.85, 1.5)))
+    return arcs(False) + ball + cut(chord(-.35 * r) + chord(.4 * r), .6, .6) + arcs(True), 2.3 * r
 
 
 def location():
@@ -96,6 +144,9 @@ def chart(c, when, lat, lon):
         pts = [up(ra, dec) for ra, dec in line]
         segs += [centered.poly([xy(*a), xy(*b)]) for a, b in zip(pts, pts[1:]) if a[0] > 0 and b[0] > 0]
     out.append(f'<path d="{"".join(segs)}" fill="none" stroke="{ink}" stroke-width=".6" opacity=".22"/>')
+    road = [up(*equatorial(lon, 0, jd)) for lon in range(0, 361, 2)]
+    out.append(f'<path d="{"".join(centered.poly([xy(*a), xy(*b)]) for a, b in zip(road, road[1:]) if a[0] > 0 and b[0] > 0)}" '
+               f'fill="none" stroke="{ink}" stroke-width=".6" stroke-dasharray="3 4" opacity=".4"/>')
     where, tags = bodies(jd), []
     marks = [xy(*up(*equatorial(b[0], b[1], jd))) for b in where.values()]
     named = []                                    # only the major figures, and never on top of a body or another name
@@ -115,7 +166,8 @@ def chart(c, when, lat, lon):
             out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{.7 + max(0, 4.5 - mag) * .7:.1f}" fill="{hi}" '
                        f'opacity="{min(1, .4 + (4.5 - mag) * .18):.2f}"/>')
     spots = [xy(*up(*equatorial(b[0], b[1], jd))) for n, b in where.items() if n not in ("Sol", "Luna")]
-    for name, (blon, blat, dist) in where.items():
+    # far bodies first, so a nearer one passes in front (Luna's distance is in Earth radii: she goes last)
+    for name, (blon, blat, dist) in sorted(where.items(), key=lambda b: b[0] == "Luna" or -b[1][2]):
         alt, az = up(*equatorial(blon, blat, jd))
         if name == "Luna":
             alt -= D_(math.asin(math.cos(R_(alt)) / dist))   # parallax: the Moon sits lower than from Earth's centre
@@ -143,8 +195,11 @@ def chart(c, when, lat, lon):
             while any(abs(x - tx) < 90 and abs(ty - t) < 18 for tx, t in tags):
                 ty += 18
             tags.append((x, ty))
-            out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4.5" fill="{hi}"/>'
-                       + centered.label(x - 16 if left else x + 16, ty, name, c, 14, "end" if left else "start"))
+            fig, reach = figure(name, x, y, c, where)
+            col = c[PLANETS[name][1]]             # the sign in one upright face, or each falls back to a different font
+            sign = f'<tspan font-family="Noto Sans Symbols" font-style="normal" font-size="12">{PLANETS[name][2]}</tspan>'
+            out.append(fig + centered.label(x - reach - 8 if left else x + reach + 8, ty, f"{name} {sign}" if left else f"{sign} {name}",
+                                            c, 14, "end" if left else "start", fill=col))
     local = when.astimezone()
     head = (f"{centered.roman(local.day)} · {centered.roman(local.month)} · {centered.roman(local.year)}  ·  "
             f"{abs(lat):.0f}° {'N' if lat >= 0 else 'S'}  {abs(lon):.0f}° {'E' if lon >= 0 else 'W'}")
@@ -228,4 +283,8 @@ if __name__ == "__main__":
     assert abs(horizon(37.95, 89.26, utc(2026, 11, 27, 3), 39.47, -0.38)[0] - 39.47) < 1  # Polaris stands at your latitude
     rise = utc(2026, 11, 26, 6, 57)               # sunrise in Valencia, 07:57 CET
     assert abs(horizon(*equatorial(*bodies(rise)["Sol"][:2], rise), rise, 39.47, -0.38)[0] + .8) < 1
+    assert abs(phase(bodies(utc(2026, 10, 24)), "Venus") % 1 - .5) > .45   # Venus between us and the Sun: all but dark
+    assert abs(phase(jupsat, "Iuppiter") - .5) < .04                       # an outer planet is always nearly full
+    assert abs(ring_tilt(bodies(utc(2025, 3, 23)))) < 1.5                  # the rings edge-on
+    assert 25 < ring_tilt(bodies(utc(2017, 10, 15))) < 28                  # and wide open, north face
     install() if args.install else remove() if args.remove else tick()
